@@ -28,6 +28,8 @@ def create(istack):
             r["domain"] = ".".join(param[3:6])
         if rtype == "internal":
             r["domain"] = ".".join(param[2:5])
+        if rtype == "internal_env":
+            r["domain"] = ".".join(param[2:])
         if rtype == "cf":
             del r["stack"]
             r["role"] = param[0]
@@ -113,6 +115,13 @@ def create(istack):
 
             if not istack.cfg.noorigin and not istack.cfg.safe:
                 map_record[record_origin] = record_region
+
+        elif "InternalEnv" in r:
+            # InternalEnv
+            record = _get_rec_info(v, "internal_env")
+            map_record = {
+                f"{record['role']}.{record['domain']}": v,
+            }
 
         elif "Internal" in r:
             # Internal
