@@ -143,9 +143,12 @@ def create(istack):
             if all("External" not in n for n in res):
                 # InternalEnv and no Record External
                 record = _get_rec_info(v, "internal_env")
+                record_regional = (
+                    f"{record['role']}.{record['region']}.{record['domain']}"
+                )
                 map_record = {
-                    f"{record['role']}.{record['region']}.{record['domain']}": v,
-                    f"{record['role']}.{record['domain']}": v,
+                    record_regional: v,
+                    f"{record['role']}.{record['domain']}": record_regional,
                 }
 
         elif "Internal" in r:
