@@ -110,11 +110,14 @@ def create(istack):
                 record_region: v,
             }
 
-            if all("RecordSetCloudFront" not in n for n in res) and not istack.cfg.safe:
-                map_record[record_cf] = record_region
-
-            if not istack.cfg.noorigin and not istack.cfg.safe:
-                map_record[record_origin] = record_region
+            if not istack.cfg.safe:
+                # No option create only safe/non overlapping records
+                if all("RecordSetCloudFront" not in n for n in res):
+                    # Does NOT exit recorset CloudFront so use record region
+                    map_record[record_cf] = record_region
+                if not istack.cfg.noorigin:
+                    # No option to skip orgin record
+                    map_record[record_origin] = record_region
 
         elif "InternalEnv" in r:
             # InternalEnv
