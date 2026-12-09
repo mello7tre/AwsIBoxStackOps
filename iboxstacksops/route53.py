@@ -29,7 +29,10 @@ def create(istack):
         if rtype == "internal":
             r["domain"] = ".".join(param[2:5])
         if rtype == "internal_env":
-            r["domain"] = ".".join(param[2:])
+            r["region"] = param[2]
+            # remove internal domain
+            del param[4]
+            r["domain"] = ".".join(param[3:])
         if rtype == "cf":
             del r["stack"]
             r["role"] = param[0]
@@ -55,19 +58,36 @@ def create(istack):
         else:
             return "A"
 
-    def _get_record_change(name, zoneid, target, rtype):
+    def _get_record_change(name, zoneid, target, rtype, domain):
         changes = {
             "Action": "UPSERT",
             "ResourceRecordSet": {
                 "Name": name,
-                "Type": rtype,
-                "AliasTarget": {
-                    "HostedZoneId": zoneid,
-                    "DNSName": target,
-                    "EvaluateTargetHealth": False,
-                },
             },
         }
+
+        if target.endswith(domain):
+            changes["ResourceRecordSet"].update(
+                {
+                    "Type": rtype,
+                    "AliasTarget": {
+                        "HostedZoneId": zoneid,
+                        "DNSName": target,
+                        "EvaluateTargetHealth": False,
+                    },
+                }
+            )
+        else:
+            changes["ResourceRecordSet"].update(
+                {
+                    "Type": "CNAME",
+                    "ResourceRecords": [
+                        {
+                            "Value": target,
+                        }
+                    ],
+                }
+            )
 
         return changes
 
@@ -119,9 +139,12 @@ def create(istack):
                     # No option to skip orgin record
                     map_record[record_origin] = record_region
 
-        elif "InternalEnv" in r:
+        elif "InternalEnv" in r and all("External" not in n for n in res):
             # InternalEnv
             record = _get_rec_info(v, "internal_env")
+            map_record = {
+                f"{record['role']}.{record['region']}.{record['domain']}": v,
+            }
             map_record = {
                 f"{record['role']}.{record['domain']}": v,
             }
@@ -162,7 +185,9 @@ def create(istack):
 
         for name, target in map_record.items():
             rtype = _get_record_type(target_zoneid, target)
-            changes = _get_record_change(name, target_zoneid, target, rtype)
+            changes = _get_record_change(
+                name, target_zoneid, target, rtype, record["domain"]
+            )
             print(name)
             pprint(changes)
             print("")
