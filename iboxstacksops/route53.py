@@ -145,8 +145,6 @@ def create(istack):
                 record = _get_rec_info(v, "internal_env")
                 map_record = {
                     f"{record['role']}.{record['region']}.{record['domain']}": v,
-                }
-                map_record = {
                     f"{record['role']}.{record['domain']}": v,
                 }
 
